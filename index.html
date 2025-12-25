@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ZenTrack Pro | Advanced Finance</title>
+    <style>
+        :root {
+            --bg-body: #f3f4f6;
+            --bg-card: #ffffff;
+            --text-main: #111827;
+            --text-sub: #6b7280;
+            --primary: #6366f1;
+            --income: #10b981;
+            --expense: #ef4444;
+            --nav-bg: #ffffff;
+            --input-border: #d1d5db;
+            --transition: all 0.25s ease;
+        }
+
+        [data-theme="dark"] {
+            --bg-body: #0a0a0a;
+            --bg-card: #171717;
+            --text-main: #f9fafb;
+            --text-sub: #9ca3af;
+            --nav-bg: #171717;
+            --input-border: #374151;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', system-ui, sans-serif; }
+
+        body {
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            transition: var(--transition);
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+            padding-bottom: 90px;
+        }
+
+        .app-container { width: 100%; max-width: 480px; padding: 20px; }
+
+        /* Navigation Page Logic */
+        .page { display: none; animation: slideUp 0.3s ease-out; }
+        .page.active { display: block; }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Header */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 0 25px;
+        }
+
+        .theme-btn {
+            background: var(--bg-card);
+            border: 1px solid var(--input-border);
+            color: var(--text-main);
+            padding: 8px 14px;
+            border-radius: 50px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        /* Home Dashboard */
+        .balance-card {
+            background: linear-gradient(135deg, #6366f1 0%, #4338ca 100%);
+            color: white;
+            padding: 40px 20px;
+            border-radius: 30px;
+            text-align: center;
+            margin-bottom: 25px;
+            box-shadow: 0 20px 30px -10px rgba(99, 102, 241, 0.5);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: var(--bg-card);
+            padding: 20px;
+            border-radius: 20px;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
+        }
+
+        /* Toggle Button (Income/Expense) */
+        .segmented-control {
+            display: flex;
+            background: var(--bg-body);
+            padding: 4px;
+            border-radius: 14px;
+            margin-bottom: 20px;
+            position: relative;
+            border: 1px solid var(--input-border);
+        }
+
+        .segmented-control input { display: none; }
+        .segmented-control label {
+            flex: 1;
+            padding: 12px;
+            text-align: center;
+            cursor: pointer;
+            z-index: 2;
+            font-weight: 600;
+            font-size: 14px;
+            transition: var(--transition);
+        }
+
+        .glider {
+            position: absolute;
+            width: calc(50% - 4px);
+            height: calc(100% - 8px);
+            background: var(--primary);
+            border-radius: 10px;
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        #income-radio:checked ~ .glider { transform: translateX(0); background: var(--income); }
+        #expense-radio:checked ~ .glider { transform: translateX(100%); background: var(--expense); }
+        #income-radio:checked ~ label[for="income-radio"] { color: white; }
+        #expense-radio:checked ~ label[for="expense-radio"] { color: white; }
+
+        /* Inputs */
+        .card {
+            background: var(--bg-card);
+            padding: 24px;
+            border-radius: 24px;
+            box-shadow: 0 10px 15px -3px rgba(0,0,0,0.05);
+        }
+
+        input, select {
+            width: 100%;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-radius: 12px;
+            border: 1px solid var(--input-border);
+            background: transparent;
+            color: var(--text-main);
+            font-size: 15px;
+            outline: none;
+        }
+
+        .btn-primary {
+            width: 100%;
+            padding: 16px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        /* History Page Filters */
+        .filter-section {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 20px;
+            padding: 15px;
+            background: var(--bg-card);
+            border-radius: 18px;
+        }
+
+        .filter-section label { font-size: 11px; color: var(--text-sub); margin-bottom: 5px; display: block; }
+        .filter-section input { margin-bottom: 0; padding: 10px; font-size: 13px; }
+
+        /* List Items */
+        .list-item {
+            background: var(--bg-card);
+            padding: 18px;
+            border-radius: 18px;
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-left: 5px solid transparent;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .list-item.income { border-left-color: var(--income); }
+        .list-item.expense { border-left-color: var(--expense); }
+
+        .item-info p { font-size: 14px; font-weight: 600; }
+        .item-info span { font-size: 12px; color: var(--text-sub); }
+
+        .item-amount { text-align: right; }
+        .delete-btn {
+            background: transparent; border: none; color: var(--expense); 
+            font-size: 12px; cursor: pointer; margin-top: 4px;
+        }
+
+        /* Bottom Nav */
+        nav {
+            position: fixed;
+            bottom: 0; left: 0; right: 0;
+            background: var(--nav-bg);
+            height: 75px;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            box-shadow: 0 -5px 15px rgba(0,0,0,0.05);
+            border-top: 1px solid var(--input-border);
+        }
+
+        .nav-btn {
+            text-align: center;
+            color: var(--text-sub);
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 13px;
+            flex: 1;
+        }
+
+        .nav-btn.active { color: var(--primary); }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <header>
+            <h2 style="letter-spacing: -1px;">ZenTrack <span style="color: var(--primary);">Pro</span></h2>
+            <button class="theme-btn" onclick="toggleTheme()" id="theme-icon">🌙 Dark Mode</button>
+        </header>
+
+        <!-- PAGE 1: DASHBOARD -->
+        <div id="page-dash" class="page active">
+            <div class="balance-card">
+                <p style="font-size: 14px; opacity: 0.8;">Current Balance</p>
+                <h1 id="total-balance" style="font-size: 44px; margin: 10px 0;">$0.00</h1>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <p style="font-size: 11px; color: var(--text-sub);">TOTAL INCOME</p>
+                    <h3 id="top-income" style="color: var(--income); font-size: 18px;">+$0.00</h3>
+                </div>
+                <div class="stat-card">
+                    <p style="font-size: 11px; color: var(--text-sub);">TOTAL EXPENSE</p>
+                    <h3 id="top-expense" style="color: var(--expense); font-size: 18px;">-$0.00</h3>
+                </div>
+            </div>
+
+            <div class="card">
+                <h4 style="margin-bottom: 15px;">Add New Entry</h4>
+                <div class="segmented-control">
+                    <input type="radio" name="entry-type" id="income-radio" value="income">
+                    <input type="radio" name="entry-type" id="expense-radio" value="expense" checked>
+                    <div class="glider"></div>
+                    <label for="income-radio">Income</label>
+                    <label for="expense-radio">Expense</label>
+                </div>
+                <input type="text" id="entry-desc" placeholder="E.g. Grocery Store">
+                <input type="number" id="entry-amt" placeholder="Amount ($)">
+                <button class="btn-primary" onclick="saveEntry()">Save Transaction</button>
+            </div>
+        </div>
+
+        <!-- PAGE 2: HISTORY -->
+        <div id="page-hist" class="page">
+            <h3 style="margin-bottom: 15px;">Search by Date</h3>
+            <div class="filter-section">
+                <div>
+                    <label>Start Date</label>
+                    <input type="date" id="filter-start" onchange="updateUI()">
+                </div>
+                <div>
+                    <label>End Date</label>
+                    <input type="date" id="filter-end" onchange="updateUI()">
+                </div>
+                <button onclick="clearFilters()" style="grid-column: span 2; border: none; background: transparent; color: var(--primary); font-size: 12px; padding-top: 10px; cursor: pointer;">Reset Dates</button>
+            </div>
+
+            <div id="history-container">
+                <!-- Transactions show up here -->
+            </div>
+        </div>
+    </div>
+
+    <nav>
+        <div class="nav-btn active" id="btn-dash" onclick="navigate('page-dash')">
+            <div style="font-size: 20px;">🏠</div>
+            Home
+        </div>
+        <div class="nav-btn" id="btn-hist" onclick="navigate('page-hist')">
+            <div style="font-size: 20px;">📊</div>
+            History
+        </div>
+    </nav>
+
+    <script>
+        let data = JSON.parse(localStorage.getItem('zenTransactions')) || [];
+        let isDarkMode = localStorage.getItem('zenTheme') === 'dark';
+
+        // Set Initial Theme
+        if(isDarkMode) document.documentElement.setAttribute('data-theme', 'dark');
+
+        function toggleTheme() {
+            isDarkMode = !isDarkMode;
+            document.documentElement.setAttribute('data-theme', isDarkMode ? 'dark' : 'light');
+            localStorage.setItem('zenTheme', isDarkMode ? 'dark' : 'light');
+            document.getElementById('theme-icon').innerText = isDarkMode ? '☀️ Light Mode' : '🌙 Dark Mode';
+        }
+
+        function navigate(pageId) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById(pageId).classList.add('active');
+            
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            if(pageId === 'page-dash') document.getElementById('btn-dash').classList.add('active');
+            else document.getElementById('btn-hist').classList.add('active');
+            
+            updateUI(); // Refresh list whenever moving
+        }
+
+        function saveEntry() {
+            const desc = document.getElementById('entry-desc').value;
+            const amt = document.getElementById('entry-amt').value;
+            const isExp = document.getElementById('expense-radio').checked;
+
+            if(!desc || !amt) return alert("Fill in the blanks!");
+
+            const newEntry = {
+                id: Date.now(),
+                desc: desc,
+                amount: parseFloat(amt) * (isExp ? -1 : 1),
+                date: new Date().toISOString().split('T')[0] // Format: YYYY-MM-DD
+            };
+
+            data.push(newEntry);
+            localStorage.setItem('zenTransactions', JSON.stringify(data));
+            
+            // Reset & Alert
+            document.getElementById('entry-desc').value = '';
+            document.getElementById('entry-amt').value = '';
+            alert("Entry saved successfully!");
+            updateUI();
+        }
+
+        function deleteEntry(id) {
+            data = data.filter(item => item.id !== id);
+            localStorage.setItem('zenTransactions', JSON.stringify(data));
+            updateUI();
+        }
+
+        function clearFilters() {
+            document.getElementById('filter-start').value = '';
+            document.getElementById('filter-end').value = '';
+            updateUI();
+        }
+
+        function updateUI() {
+            const list = document.getElementById('history-container');
+            const startF = document.getElementById('filter-start').value;
+            const endF = document.getElementById('filter-end').value;
+            
+            list.innerHTML = '';
+            
+            let filtered = [...data];
+
+            // Apply Date Filters
+            if(startF) filtered = filtered.filter(item => item.date >= startF);
+            if(endF) filtered = filtered.filter(item => item.date <= endF);
+
+            // Calculation Logic
+            let balance = 0, inc = 0, exp = 0;
+            data.forEach(item => {
+                balance += item.amount;
+                if(item.amount > 0) inc += item.amount;
+                else exp += Math.abs(item.amount);
+            });
+
+            document.getElementById('total-balance').innerText = `$${balance.toLocaleString()}`;
+            document.getElementById('top-income').innerText = `+$${inc.toLocaleString()}`;
+            document.getElementById('top-expense').innerText = `-$${exp.toLocaleString()}`;
+
+            // Render History (Show newest first)
+            if(filtered.length === 0) {
+                list.innerHTML = `<p style="text-align:center; color:var(--text-sub); margin-top:20px;">No records found for these dates.</p>`;
+                return;
+            }
+
+            filtered.reverse().forEach(item => {
+                const isInc = item.amount > 0;
+                const div = document.createElement('div');
+                div.className = `list-item ${isInc ? 'income' : 'expense'}`;
+                div.innerHTML = `
+                    <div class="item-info">
+                        <p>${item.desc}</p>
+                        <span>📅 ${item.date}</span>
+                    </div>
+                    <div class="item-amount">
+                        <div style="font-weight:700; color:${isInc ? 'var(--income)' : 'var(--expense)'}">
+                            ${isInc ? '+' : '-'}$${Math.abs(item.amount).toFixed(2)}
+                        </div>
+                        <button class="delete-btn" onclick="deleteEntry(${item.id})">Delete</button>
+                    </div>
+                `;
+                list.appendChild(div);
+            });
+        }
+
+        // Load App
+        updateUI();
+        if(isDarkMode) document.getElementById('theme-icon').innerText = '☀️ Light Mode';
+    </script>
+</body>
+</html>
